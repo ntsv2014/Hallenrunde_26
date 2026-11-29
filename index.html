@@ -815,15 +815,15 @@ const TEAM_WORD = { n4:"BLAU", n5:"WEISS" };
 const tblTitle = tb => "Vorrunde – " + tb.group + (tb.spieltag ? " – " + tb.spieltag + ". Spieltag" +
   (tb.prelim ? `<span class="lv-s"> (vorläufig)</span>` : tb.total && tb.played < tb.total ? `<span class="lv-l"> nach ${tb.played} von ${tb.total} Spielen</span><span class="lv-s"> (${tb.played}/${tb.total} Spiele)</span>` : "") : "");
 const TABLES = [
-  { group:"JH 05", staffel:"174405", teams:["n4"], stand:"29.11.2026", spieltag:3, played:13, total:36,
+  { group:"JH 05", staffel:"174405", teams:["n4"], stand:"29.11.2026", spieltag:3, played:14, total:36,
     rows:[
       [1,"Wellingsbüttel 2.D (A2)",11,8,2,1,"22:4",18,26],
       [2,"Paloma 3.D (A3)",11,8,1,2,"22:6",16,25],
-      [3,"tus BERNE 5.D (A3)",7,6,1,0,"13:0",13,19],
-      [4,"Rahlstedt 1.D (A1)",11,6,1,4,"17:9",8,19],
-      [5,"NTSV 7. D Blau",11,5,2,4,"18:9",9,17],
-      [6,"HSV 8.D (A4)",8,5,1,2,"14:4",10,16],
-      [7,"Paloma 11.D (A6)",7,5,1,1,"9:3",6,16],
+      [3,"Paloma 11.D (A6)",8,6,1,1,"17:3",14,19],
+      [4,"tus BERNE 5.D (A3)",7,6,1,0,"13:0",13,19],
+      [5,"Rahlstedt 1.D (A1)",11,6,1,4,"17:9",8,19],
+      [6,"NTSV 7. D Blau",11,5,2,4,"18:9",9,17],
+      [7,"HSV 8.D (A4)",8,5,1,2,"14:4",10,16],
       [8,"Rahlstedt 3.D (J1)",11,5,1,5,"12:14",-2,16],
       [9,"HEBC 3.D (A3)",8,3,2,3,"11:9",2,11],
       [10,"Eimsbüttel 13.D (A9)",8,3,2,3,"9:17",-8,11],
@@ -837,7 +837,7 @@ const TABLES = [
       [18,"Farmsen 1.D (A1)",4,1,1,2,"5:5",0,4],
       [19,"Eimsbüttel 6.D (A6)",5,0,1,4,"5:12",-7,1],
       [20,"Urania 1.D (A1)",6,0,1,5,"1:12",-11,1],
-      [21,"DUWO 08 1.D (A1)",4,0,0,4,"2:8",-6,0],
+      [21,"DUWO 08 1.D (A1)",5,0,0,5,"2:16",-14,0],
       [22,"Eintr. Norderstedt 6.D (A4)",7,0,0,7,"3:24",-21,0],
       [23,"HafenCity 1.D (A1)",8,0,0,8,"2:25",-23,0]
     ]},

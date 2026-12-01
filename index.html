@@ -183,6 +183,9 @@
   .sp-n4 .sp-body{background:var(--card)}
   .sp-n5{border-color:var(--logo-black)}
   .sp-head{padding:10px 12px 9px;position:relative}
+  .sp-fs{border-color:var(--muted)}
+  .sp-fs .sp-head{background:var(--card);color:var(--ink);border-bottom:1px dashed var(--muted)}
+  .fs-note{padding:8px 12px 9px;font-size:13px;color:var(--muted);font-style:italic;border-top:1px solid var(--line)}
   .sp-n4 .sp-head{background:var(--logo-blue);color:#fff}
   .sp-n5 .sp-head{background:#fff;color:var(--logo-black);border-bottom:1px solid var(--logo-black)}
   .treff{white-space:nowrap}
@@ -757,6 +760,26 @@ const TURNIERBEGINN = {
   "2027-01-09": "11:30"
 };
 
+/* Weitere Termine außerhalb der Hallenrunde (Quelle: SpielerPlus), als eigene Karte unter „Aktuell“
+   (Desktop: „Spiele“), bis 6 Uhr am Folgetag. ort/adresse null = noch offen; team null = beide/offen */
+const TERMINE = [
+  { d:"2026-12-06", art:"Freundschaftsspiel", h:"TSV Sasel", a:"NTSV 7. D", team:null, treffen:"08:15", beginn:"09:00", ende:"10:30", ort:null, adresse:null, hinweis:"Finale Bestätigung folgt" }
+];
+function terminAktiv(t){ const e = new Date(t.d + "T06:00:00"); e.setDate(e.getDate() + 1); return new Date() < e; }
+function terminCard(t){
+  return `<div class="day sp sp-fs${t.d === todayIso() ? " today" : ""}" data-d="${t.d}" data-n="0">
+     <div class="sp-head">
+      <h2>${fmtDay(t.d)}, <span class="treff">${ICON_TREFFEN}&nbsp;${t.treffen}&nbsp;Uhr</span></h2>
+      <div class="venue">${ICON_BALL} ${t.beginn} – ${t.ende}<span class="v-gap"></span>${ICON_PIN} ${t.adresse ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.adresse)}&travelmode=driving" target="_blank" rel="noopener">${esc(t.ort)}</a>` : "Ort folgt"}</div>
+     </div>
+     <div class="sp-body">
+      <div class="m"><div class="teams"><span class="vs"><span class="${isOurs(t.h) ? "ntsv" : ""}">${esc(t.h)}</span><span class="vs-d"> – </span><span class="${isOurs(t.a) ? "ntsv" : ""}">${esc(t.a)}</span></span><span class="meta">${esc(t.art)}</span></div>
+        <button class="score empty" disabled><span class="s-h">–</span><span class="s-c">:</span><span class="s-a">–</span></button></div>
+      ${t.hinweis ? `<div class="fs-note">${esc(t.hinweis)}</div>` : ""}
+     </div>
+    </div>`;
+}
+
 /* Halle, Treffpunkt-Zeit und Ende je Spieltag (Quelle: SpielerPlus).
    ort = Stadtteil, fahrt = ca. Minuten mit dem Auto ab NTSV-Platz Bondenwald */
 const SPIELTAGE = {
@@ -1049,6 +1072,12 @@ function renderMatches(){
   if(isMobile && typeof mSel !== "undefined" && mSel === "cal"){
     list.insertAdjacentHTML("afterbegin", `<p class="cal-head">Alle Spieltage · ${({ all:"Blau und Weiß", n4:"Blau", n5:"Weiß" })[mCalSel]}</p>`);
   }
+  /* Weitere Termine (Freundschaftsspiele): Handy „Aktuell“, chronologisch zwischen den Spieltagskarten */
+  if(isMobile && MODE === "cur" && selTeams.length === 2 && !mNext){
+    TERMINE.filter(terminAktiv).forEach(t => {
+      const after = [...list.querySelectorAll(":scope > .sp")].find(c => c.dataset.d > t.d);
+      after ? after.insertAdjacentHTML("beforebegin", terminCard(t)) : list.insertAdjacentHTML("beforeend", terminCard(t)); });
+  }
   /* Team-Übersicht (Handy): „Details“ unter den Karten – wie ein erneuter Tipp auf den Team-Button */
   if(isMobile && MODE === "all" && selTeams.length === 1 && !BETA){
     const first = list.querySelector(":scope > .sp");   // direkt unter die erste Spieltagskarte
@@ -1092,6 +1121,10 @@ function renderMatches(){
         else { const ph = document.createElement("div"); ph.style.gridColumn = String(i + 1); list.appendChild(ph); }
       }));
     }
+  }
+  /* Desktop „Spiele“: weitere Termine über die ganze Breite vor den Spieltagen */
+  if(!isMobile && !DT && selTeams.length === 2){
+    TERMINE.filter(terminAktiv).slice().reverse().forEach(t => { list.insertAdjacentHTML("afterbegin", terminCard(t)); list.firstElementChild.style.gridColumn = "1 / -1"; });
   }
   /* Vergangene Spieltage: nur Kopf sichtbar, Klick auf den Kopf klappt die Spiele auf/zu */
   list.querySelectorAll(".sp.past").forEach(card => card.addEventListener("click", e => {

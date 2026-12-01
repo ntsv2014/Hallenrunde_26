@@ -769,13 +769,14 @@ function terminAktiv(t){ const e = new Date(t.d + "T06:00:00"); e.setDate(e.getD
 function terminCard(t){
   return `<div class="day sp sp-fs${t.d === todayIso() ? " today" : ""}" data-d="${t.d}" data-n="0">
      <div class="sp-head">
-      <h2>${fmtDay(t.d)}, <span class="treff">${ICON_TREFFEN}&nbsp;${t.treffen}&nbsp;Uhr</span></h2>
+      <h2>${fmtDay(t.d)}, <span class="treff">${ICON_TREFFEN}&nbsp;${t.treffen}&nbsp;Uhr</span><a class="cal-ico" href="#" data-cal="fs|${t.d}" aria-label="In Kalender übernehmen" title="In Kalender übernehmen">${ICON_CAL}</a></h2>
       <div class="venue">${ICON_BALL} ${t.beginn} – ${t.ende}<span class="v-gap"></span>${ICON_PIN} ${t.adresse ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.adresse)}&travelmode=driving" target="_blank" rel="noopener">${esc(t.ort)}${t.fahrt ? ` (${t.fahrt} min)` : ""}</a>` : "Ort folgt"}${t.untergrund ? `<span class="v-gap"></span>${esc(t.untergrund)}` : ""}</div>
      </div>
      <div class="sp-body">
       <div class="m"><div class="teams"><span class="vs"><span class="${isOurs(t.h) ? "ntsv" : ""}">${esc(t.h)}</span><span class="vs-d"> – </span><span class="${isOurs(t.a) ? "ntsv" : ""}">${esc(t.a)}</span></span><span class="meta">${esc(t.art)}</span></div>
         <button class="score empty" disabled><span class="s-h">–</span><span class="s-c">:</span><span class="s-a">–</span></button></div>
       ${t.hinweis ? `<div class="fs-note">${esc(t.hinweis)}</div>` : ""}
+      <div class="cal-row"><a class="cal-btn" href="${SHARE_URL}cal/termin-${t.d}.ics" target="_blank" rel="noopener">${ICON_CAL} In Kalender übernehmen</a></div>
      </div>
     </div>`;
 }
@@ -800,6 +801,7 @@ const ICON_BALL = '<svg class="ico-ball" role="img" aria-label="Spielzeit" viewB
 const ICON_CAL = '<svg class="ico-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 9.5h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 /* Popup „In Kalender übernehmen“ (Handy: Symbol hinter der Uhrzeit) */
 function openCalPop(team, d){
+  if(team === "fs") return openTerminPop(d);
   const sp = SPIELTAGE[d]; if(!sp) return;
   const tName = team === "n4" ? "Blau" : "Weiß", ymd = d.replace(/-/g, ""), hm = t => t.replace(":", "") + "00";
   const ics = `${SHARE_URL}cal/${team === "n4" ? "blau" : "weiss"}-${d}.ics`;
@@ -821,6 +823,29 @@ function openCalPop(team, d){
     </div></div>`;
   const close = () => bg.remove();
   bg.addEventListener("click", e => { if(e.target === bg || e.target.closest("button") || e.target.closest("a")) setTimeout(close, 50); });
+  document.body.appendChild(bg);
+}
+/* Popup für weitere Termine (TERMINE), z. B. Freundschaftsspiele */
+function openTerminPop(d){
+  const t = TERMINE.find(x => x.d === d); if(!t) return;
+  const ymd = d.replace(/-/g, ""), hm = x => x.replace(":", "") + "00";
+  const ort = [t.platz, t.adresse].filter(Boolean).join(", ");
+  const g = "https://calendar.google.com/calendar/render?action=TEMPLATE"
+    + "&text=" + encodeURIComponent(`NTSV 7. D ${t.art} ${/^NTSV/.test(t.a) ? "bei " + t.h : "gegen " + t.a}`)
+    + "&dates=" + ymd + "T" + hm(t.treffen) + "/" + ymd + "T" + hm(t.ende) + "&ctz=Europe/Berlin"
+    + (ort ? "&location=" + encodeURIComponent(ort) : "")
+    + "&details=" + encodeURIComponent(`${t.art}\nTreff: ${t.treffen} Uhr\nBeginn: ${t.beginn} Uhr\nEnde: ${t.ende} Uhr${t.untergrund ? "\nUntergrund: " + t.untergrund : ""}`);
+  const bg = document.createElement("div");
+  bg.className = "cal-pop-bg";
+  bg.innerHTML = `<div class="cal-pop" role="dialog" aria-label="In Kalender übernehmen">
+    <h3>In Kalender übernehmen</h3>
+    <p><b>${esc(t.art)} · ${fmtDay(d).replace(/<span class="wd-l">.*?<\/span>/, "")}</b><br>Treffen ${t.treffen} Uhr – Ende ca. ${t.ende} Uhr<br>${esc(ort || "Ort folgt")}</p>
+    <div class="cal-acts">
+      <a class="primary" href="${SHARE_URL}cal/termin-${d}.ics" download="termin-${d}.ics">Kalenderdatei laden (alle Kalender)</a>
+      <a href="${g}" target="_blank" rel="noopener">In Google Kalender öffnen</a>
+      <button type="button">Abbrechen</button>
+    </div></div>`;
+  bg.addEventListener("click", e => { if(e.target === bg || e.target.closest("button") || e.target.closest("a")) setTimeout(() => bg.remove(), 50); });
   document.body.appendChild(bg);
 }
 document.addEventListener("click", e => {

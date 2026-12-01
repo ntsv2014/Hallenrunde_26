@@ -761,16 +761,16 @@ const TURNIERBEGINN = {
 };
 
 /* Weitere Termine außerhalb der Hallenrunde (Quelle: SpielerPlus), als eigene Karte unter „Aktuell“
-   (Desktop: „Spiele“), bis 6 Uhr am Folgetag. ort/adresse null = noch offen; team null = beide/offen */
+   (Desktop: „Spiele“), bis 6 Uhr am Folgetag. ort/adresse null = noch offen (fahrt = Minuten ab Bondenwald, platz/untergrund optional); team null = beide/offen */
 const TERMINE = [
-  { d:"2026-12-06", art:"Freundschaftsspiel", h:"TSV Sasel", a:"NTSV 7. D", team:null, treffen:"08:15", beginn:"09:00", ende:"10:30", ort:null, adresse:null, hinweis:"Finale Bestätigung folgt" }
+  { d:"2026-12-06", art:"Freundschaftsspiel", h:"TSV Sasel", a:"NTSV 7. D", team:null, treffen:"08:15", beginn:"09:00", ende:"10:30", ort:"Sasel", fahrt:25, platz:"Alsterredder Platz 1", adresse:"Petunienweg 41, 22395 Hamburg", untergrund:"Kunstrasen", hinweis:null }
 ];
 function terminAktiv(t){ const e = new Date(t.d + "T06:00:00"); e.setDate(e.getDate() + 1); return new Date() < e; }
 function terminCard(t){
   return `<div class="day sp sp-fs${t.d === todayIso() ? " today" : ""}" data-d="${t.d}" data-n="0">
      <div class="sp-head">
       <h2>${fmtDay(t.d)}, <span class="treff">${ICON_TREFFEN}&nbsp;${t.treffen}&nbsp;Uhr</span></h2>
-      <div class="venue">${ICON_BALL} ${t.beginn} – ${t.ende}<span class="v-gap"></span>${ICON_PIN} ${t.adresse ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.adresse)}&travelmode=driving" target="_blank" rel="noopener">${esc(t.ort)}</a>` : "Ort folgt"}</div>
+      <div class="venue">${ICON_BALL} ${t.beginn} – ${t.ende}<span class="v-gap"></span>${ICON_PIN} ${t.adresse ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.adresse)}&travelmode=driving" target="_blank" rel="noopener">${esc(t.ort)}${t.fahrt ? ` (${t.fahrt} min)` : ""}</a>` : "Ort folgt"}${t.untergrund ? `<span class="v-gap"></span>${esc(t.untergrund)}` : ""}</div>
      </div>
      <div class="sp-body">
       <div class="m"><div class="teams"><span class="vs"><span class="${isOurs(t.h) ? "ntsv" : ""}">${esc(t.h)}</span><span class="vs-d"> – </span><span class="${isOurs(t.a) ? "ntsv" : ""}">${esc(t.a)}</span></span><span class="meta">${esc(t.art)}</span></div>

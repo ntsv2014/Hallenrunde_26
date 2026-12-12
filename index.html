@@ -864,7 +864,7 @@ const TEAM_WORD = { n4:"BLAU", n5:"WEISS" };
 const tblTitle = tb => "Vorrunde – " + tb.group + (tb.spieltag ? " – " + tb.spieltag + ". Spieltag" +
   (tb.prelim ? `<span class="lv-s"> (vorläufig)</span>` : tb.total && tb.played < tb.total ? `<span class="lv-l"> nach ${tb.played} von ${tb.total} Spielen</span><span class="lv-s"> (${tb.played}/${tb.total} Spiele)</span>` : "") : "");
 const TABLES = [
-  { group:"JH 05", staffel:"174405", teams:["n4"], stand:"04.12.2026", spieltag:3, played:26, total:36,
+  { group:"JH 05", staffel:"174405", teams:["n4"], stand:"12.12.2026", spieltag:3, played:null, total:null,
     rows:[
       [1,"Wellingsbüttel 2.D (A2)",11,8,2,1,"22:4",18,26],
       [2,"Paloma 11.D (A6)",11,8,1,2,"29:5",24,25],
@@ -890,7 +890,7 @@ const TABLES = [
       [22,"Urania 1.D (A1)",6,0,1,5,"1:12",-11,1],
       [23,"Eimsbüttel 6.D (A6)",8,0,1,7,"5:18",-13,1]
     ]},
-  { group:"JH 04", staffel:"174404", teams:["n5"], stand:"04.12.2026", spieltag:3, played:null, total:null,
+  { group:"JH 04", staffel:"174404", teams:["n5"], stand:"12.12.2026", spieltag:3, played:null, total:null,
     rows:[
       [1,"Harksheide 1.D (A1)",12,10,0,2,"27:9",18,30],
       [2,"NTSV 7. D Weiß",12,9,2,1,"32:10",22,29],

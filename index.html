@@ -658,7 +658,7 @@
    DATEN – hier pflegen
    Stand: 15.11.2026 (fussball.de)
    ===================================================================== */
-const DATA_STAND = "09.12.2026";
+const DATA_STAND = "12.12.2026";
 const CLAUDE_URL = "https://claude.ai/artifact/L2oRP9c6x9FXKR2mc4YwCa";
 /* Auf der eigenen Domain (z. B. ingomue.de) zeigt der QR-Code auf diese Adresse, sonst auf claude.ai */
 /* Geteilt wird immer die GitHub-Adresse (dort mit Wappen-Icon als App installierbar) */
@@ -728,23 +728,24 @@ const MATCHES = [
   { d:"2027-01-16", t:"17:36", nr:"174405174", h:"NTSV 7. D", a:"Paloma 3.D", teams:["n4"], score:null },
   { d:"2027-01-16", t:"18:12", nr:"174405177", h:"NTSV 7. D", a:"Condor 7.D", teams:["n4"], score:null },
   { d:"2027-01-16", t:"18:48", nr:"174405180", h:"Farmsen 1.D", a:"NTSV 7. D", teams:["n4"], score:null },
+  { d:"2027-01-24", t:"16:30", nr:"174405211", h:"SCALA 2.D", a:"NTSV 7. D", teams:["n4"], score:null },
+  { d:"2027-01-24", t:"17:06", nr:"174405217", h:"NTSV 7. D", a:"Rahlstedt 1.D", teams:["n4"], score:null },
+  { d:"2027-01-24", t:"17:30", nr:"174405220", h:"HafenCity 1.D", a:"NTSV 7. D", teams:["n4"], score:null },
+  { d:"2027-01-31", t:"09:00", nr:"174405291", h:"Nordlichter i. NSV 1.D", a:"NTSV 7. D", teams:["n4"], score:null },
+  { d:"2027-01-31", t:"09:36", nr:"174405294", h:"NTSV 7. D", a:"BU 3.D", teams:["n4"], score:null },
+  { d:"2027-01-31", t:"10:12", nr:"174405297", h:"NTSV 7. D", a:"DUWO 08 1.D", teams:["n4"], score:null },
+  { d:"2027-01-31", t:"10:48", nr:"174405300", h:"tus BERNE 5.D", a:"NTSV 7. D", teams:["n4"], score:null },
+  { d:"2027-01-23", t:"10:12", nr:"174404272", h:"NTSV 7. D", a:"Hetlingen 1.D", teams:["n5"], score:null },
+  { d:"2027-01-23", t:"10:36", nr:"174404274", h:"Eimsbüttel 8.D", a:"NTSV 7. D", teams:["n5"], score:null },
+  { d:"2027-01-23", t:"11:00", nr:"174404276", h:"Sternschanze 2.D", a:"NTSV 7. D", teams:["n5"], score:null },
+  { d:"2027-01-23", t:"11:24", nr:"174404278", h:"NTSV 7. D", a:"TuS Osdorf 1.D", teams:["n5"], score:null },
   // ---- 7. D Blau (JH 05) – Gegner fest, Termin noch offen (d:null)
   //      grp = voraussichtlicher Spieltag (Turniergruppen laut fussball.de, je 4 Spiele)
-  { d:null, t:null, grp:5, nr:"JH05-o05", h:"SCALA 2.D", a:"NTSV 7. D", teams:["n4"], score:null },
   { d:null, t:null, grp:5, nr:"JH05-o06", h:"NTSV 7. D", a:"Harksheide 2.D", teams:["n4"], score:null },
-  { d:null, t:null, grp:5, nr:"JH05-o07", h:"NTSV 7. D", a:"Rahlstedt 1.D", teams:["n4"], score:null },
-  { d:null, t:null, grp:5, nr:"JH05-o08", h:"HafenCity 1.D", a:"NTSV 7. D", teams:["n4"], score:null },
   { d:null, t:null, grp:6, nr:"JH05-o09", h:"Nordlichter im NSV 1.D", a:"NTSV 7. D", teams:["n4"], score:null },
-  { d:null, t:null, grp:6, nr:"JH05-o10", h:"NTSV 7. D", a:"BU 3.D", teams:["n4"], score:null },
-  { d:null, t:null, grp:6, nr:"JH05-o11", h:"NTSV 7. D", a:"DUWO 08 1.D", teams:["n4"], score:null },
-  { d:null, t:null, grp:6, nr:"JH05-o12", h:"tus BERNE 5.D", a:"NTSV 7. D", teams:["n4"], score:null },
 
   // ---- 7. D Weiß (JH 04) – HYPOTHETISCH: noch nicht angesetzt, abgeleitet aus „jeder gegen jeden“
   //      (8 verbleibende Gegner, zu je 4 Spielen auf 2 Spieltage verteilt; Zuordnung/Heim-Gast offen)
-  { d:null, t:null, grp:6, hyp:true, nr:"JH04-h01", h:"NTSV 7. D", a:"Hetlingen 1.D", teams:["n5"], score:null },
-  { d:null, t:null, grp:6, hyp:true, nr:"JH04-h05", h:"NTSV 7. D", a:"Eimsbüttel 8.D", teams:["n5"], score:null },
-  { d:null, t:null, grp:6, hyp:true, nr:"JH04-h07", h:"NTSV 7. D", a:"TuS Osdorf 1.D", teams:["n5"], score:null },
-  { d:null, t:null, grp:6, hyp:true, nr:"JH04-h08", h:"NTSV 7. D", a:"Sternschanze 2.D", teams:["n5"], score:null }
 ];
 
 /* Turnierbeginn je Spieltag (Beginn des Turniers in der Halle, nicht das erste NTSV-Spiel).

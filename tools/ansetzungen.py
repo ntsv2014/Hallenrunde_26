@@ -4,8 +4,10 @@
 - liest den Teamspielplan (Datum, Uhrzeit, Spielnummer, Gegner) beider Teams,
 - liest für jeden Turniertag einmal die Spielstätte aus der Einzelansicht eines Spiels,
 - übernimmt neue bzw. geänderte Spiele in MATCHES (index.html) und entfernt passende Platzhalter (d:null),
-- meldet, was nur von Hand ergänzt werden kann (neuer Turniertag ohne Treffzeit/Ende,
-  abweichende Halle) in checks/ansetzungen.md. Bereits gemeldete Punkte werden nicht erneut gemeldet
+- legt neue Turniertage in SPIELTAGE mit der Halle von fussball.de an (quelle:"fd", Treffzeit/Ende offen);
+  solange quelle:"fd" steht, wird die Halle bei Änderungen auf fussball.de nachgezogen. Beim Abgleich mit
+  SpielerPlus quelle:"fd" entfernen – dann hat der SpielerPlus-Eintrag Vorrang und Abweichungen werden nur gemeldet,
+- meldet, was nur von Hand ergänzt werden kann (Treffzeit/Ende, abweichende Halle) in checks/ansetzungen.md. Bereits gemeldete Punkte werden nicht erneut gemeldet
   (Zustand in checks/ansetzungen-state.json).
 
 Aufruf: python3 tools/ansetzungen.py      Test: FD_CACHE=/pfad (plan-n4.html, plan-n5.html, spiel-<nr>.html)
@@ -71,6 +73,16 @@ def venue(m):
     return dict(halle=", ".join(parts[:-2]), adresse=", ".join(parts[-2:]))
 
 
+def add_spieltag(out, d, v):
+    """Neuen Turniertag in SPIELTAGE einsortieren – nur Halle/Adresse (fussball.de), Treffzeit/Ende/Ort/Fahrt offen."""
+    m = re.search(r"const SPIELTAGE = \{\n(.*?)\n\};", out, re.S)
+    lines = [l.rstrip(",") for l in m.group(1).split("\n") if l.strip()]
+    esc = lambda x: x.replace("\\", "").replace('"', "'")
+    lines.append(f'  "{d}": {{ treffen:null, ende:null, ort:null, fahrt:null, halle:"{esc(v["halle"])}", adresse:"{esc(v["adresse"])}", quelle:"fd" }}')
+    lines.sort(key=lambda l: l.strip()[:12])
+    return out[:m.start(1)] + ",\n".join(lines) + out[m.end(1):]
+
+
 norm = lambda s: re.sub(r"[^a-z0-9]", "", (s or "").lower().replace("ß", "ss").replace("str.", "strasse").replace("straße", "strasse"))
 fmt = lambda d: dt.date.fromisoformat(d).strftime("%d.%m.")
 
@@ -109,12 +121,23 @@ def main():
         for d, m in seen_days.items():
             if d < dt.date.today().isoformat(): continue
             v = venue(m)
-            sp = re.search(r'"' + d + r'": \{[^\n]*?halle:"([^"]*)", adresse:"([^"]*)"', out)
+            sp = re.search(r'  "' + d + r'": \{[^\n]*?halle:"([^"]*)", adresse:"([^"]*)"[^\n]*\n', out)
             if not sp:
-                todo.append(f"{t['name']}, {fmt(d)}: neuer Turniertag" + (f" ({v['halle']}, {v['adresse']})" if v else "")
-                            + " – Treffzeit, Ende und Halle bitte aus SpielerPlus nachtragen")
+                if v and v["adresse"]:
+                    # Halle vorläufig von fussball.de (quelle:"fd"); SpielerPlus-Eintrag hat später Vorrang
+                    out = add_spieltag(out, d, v)
+                    applied.append(f"{t['name']}, {fmt(d)}: Halle von fussball.de übernommen ({v['halle']}, {v['adresse']})")
+                    todo.append(f"{t['name']}, {fmt(d)}: neuer Turniertag – Treffzeit und Ende bitte aus SpielerPlus nachtragen"
+                                " (Halle dort abgleichen, SpielerPlus hat Vorrang)")
+                else:
+                    todo.append(f"{t['name']}, {fmt(d)}: neuer Turniertag – Treffzeit, Ende und Halle bitte aus SpielerPlus nachtragen")
             elif v and v["adresse"] and norm(v["adresse"]) != norm(sp.group(2)):
-                todo.append(f"{t['name']}, {fmt(d)}: Halle laut fussball.de „{v['halle']}, {v['adresse']}“ – auf der Seite steht „{sp.group(1)}, {sp.group(2)}“")
+                if 'quelle:"fd"' in sp.group(0):   # noch nicht mit SpielerPlus abgeglichen → fussball.de-Stand übernehmen
+                    out = out.replace(sp.group(0), sp.group(0).replace(f'halle:"{sp.group(1)}", adresse:"{sp.group(2)}"',
+                                                                       f'halle:"{v["halle"]}", adresse:"{v["adresse"]}"'))
+                    applied.append(f"{t['name']}, {fmt(d)}: Halle laut fussball.de geändert auf {v['halle']}, {v['adresse']}")
+                else:
+                    todo.append(f"{t['name']}, {fmt(d)}: Halle laut fussball.de „{v['halle']}, {v['adresse']}“ – auf der Seite (SpielerPlus) steht „{sp.group(1)}, {sp.group(2)}“")
     neu = [x for x in todo if x not in state["gemeldet"]]
     now = dt.datetime.now(ZoneInfo("Europe/Berlin"))
     if out != src:

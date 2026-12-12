@@ -25,6 +25,7 @@ const cal = (name, events) => ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//NTSV 7
 const per = { n4: [], n5: [] };
 fs.readdirSync(path.join(root, "cal")).filter(f => f.endsWith(".ics")).forEach(f => fs.unlinkSync(path.join(root, "cal", f)));
 for (const [d, sp] of Object.entries(SPIELTAGE).sort()) {
+  if (!sp.treffen) continue;   // Treffzeit/Ende noch offen (Halle nur von fussball.de)
   for (const team of ["n4", "n5"]) {
     const games = MATCHES.filter(m => m.d === d && m.teams.includes(team)).sort((x, y) => x.t.localeCompare(y.t));
     if (!games.length) continue;

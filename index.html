@@ -783,7 +783,9 @@ function terminCard(t){
 }
 
 /* Halle, Treffpunkt-Zeit und Ende je Spieltag (Quelle: SpielerPlus).
-   ort = Stadtteil, fahrt = ca. Minuten mit dem Auto ab NTSV-Platz Bondenwald */
+   ort = Stadtteil, fahrt = ca. Minuten mit dem Auto ab NTSV-Platz Bondenwald.
+   quelle:"fd" = Halle vorläufig von fussball.de (tools/ansetzungen.py), Treffzeit/Ende noch offen (null);
+   beim Abgleich mit SpielerPlus ergänzen und quelle:"fd" entfernen – SpielerPlus hat Vorrang */
 const SPIELTAGE = {
   "2026-11-14": { treffen:"14:45", ende:"17:30", ort:"Osdorf",        fahrt:25, halle:"Sporthalle Lise-Meitner-Gymnasium (Eingang Harderweg)", adresse:"Knabeweg 3, 22549 Hamburg" },
   "2026-11-15": { treffen:"08:15", ende:"11:00", ort:"Eimsbüttel",   fahrt:15, halle:"Sporthalle Rellinger Straße (Eingang Kieler Str. 128)", adresse:"Rellinger Str. 13-15, 20257 Hamburg" },
@@ -792,7 +794,11 @@ const SPIELTAGE = {
   "2026-11-28": { treffen:"14:30", ende:"17:00", ort:"Altona",        fahrt:15, halle:"Sporthalle Eckernförder Straße", adresse:"Eckernförder Str. 70, 22769 Hamburg" },
   "2026-11-29": { treffen:"13:15", ende:"16:00", ort:"Pinneberg",     fahrt:20, halle:"JCS-Halle", adresse:"Horn 5, 25421 Pinneberg" },
   "2026-12-12": { treffen:"12:15", ende:"15:00", ort:"Barmstedt",     fahrt:30, halle:"Sporthalle Heederbrook", adresse:"Heederbrook 10A, 25355 Barmstedt" },
-  "2027-01-09": { treffen:"10:45", ende:"13:15", ort:"Eimsbüttel",   fahrt:15, halle:"Sporthalle Rellinger Straße (Eingang Kieler Str. 128)", adresse:"Rellinger Str. 13-15, 20257 Hamburg" }
+  "2027-01-09": { treffen:"10:45", ende:"13:15", ort:"Eimsbüttel",   fahrt:15, halle:"Sporthalle Rellinger Straße (Eingang Kieler Str. 128)", adresse:"Rellinger Str. 13-15, 20257 Hamburg" },
+  "2027-01-16": { treffen:null, ende:null, ort:null, fahrt:null, halle:"Sporthalle Barenkrug", adresse:"Barenkrug 16, 22159 Hamburg", quelle:"fd" },
+  "2027-01-23": { treffen:null, ende:null, ort:null, fahrt:null, halle:"Sporthalle Klein Flottbeker Weg", adresse:"Klein Flottbeker Weg 64, 22605 Hamburg", quelle:"fd" },
+  "2027-01-24": { treffen:null, ende:null, ort:null, fahrt:null, halle:"Sporthalle Barenkrug", adresse:"Barenkrug 16, 22159 Hamburg", quelle:"fd" },
+  "2027-01-31": { treffen:null, ende:null, ort:null, fahrt:null, halle:"Sporthalle Barenkrug", adresse:"Barenkrug 16, 22159 Hamburg", quelle:"fd" }
 };
 /* Sammelpunkt-Symbol (grünes Quadrat, Pfeile zur Mitte) für den Treffzeitpunkt */
 const ICON_TREFFEN = '<svg class="ico-treffen" role="img" aria-label="Treffen" viewBox="0 0 24 24"><title>Treffen</title><g stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"><path d="M2.5 2.5L7.5 7.5M7.5 3.8v3.7H3.8"/><path d="M21.5 2.5l-5 5M16.5 3.8v3.7h3.7"/><path d="M2.5 21.5l5-5M3.8 16.5h3.7v3.7"/><path d="M21.5 21.5l-5-5M20.2 16.5h-3.7v3.7"/></g><circle cx="12" cy="12" r="2.3" fill="currentColor" opacity=".85"/></svg>';
@@ -803,7 +809,7 @@ const ICON_CAL = '<svg class="ico-cal" viewBox="0 0 24 24" aria-hidden="true"><r
 /* Popup „In Kalender übernehmen“ (Handy: Symbol hinter der Uhrzeit) */
 function openCalPop(team, d){
   if(team === "fs") return openTerminPop(d);
-  const sp = SPIELTAGE[d]; if(!sp) return;
+  const sp = SPIELTAGE[d]; if(!sp || !sp.treffen) return;
   const tName = team === "n4" ? "Blau" : "Weiß", ymd = d.replace(/-/g, ""), hm = t => t.replace(":", "") + "00";
   const ics = `${SHARE_URL}cal/${team === "n4" ? "blau" : "weiss"}-${d}.ics`;
   const games = MATCHES.filter(m => m.d === d && m.teams.includes(team)).sort((a, b) => a.t.localeCompare(b.t));
@@ -1062,8 +1068,8 @@ function renderMatches(){
      <div class="sp-head">
       ${tm !== "mix" ? (() => {
         return `<span class="sp-nr"><span class="nr-t">${vsl ? "vsl. " : ""}${n}. Spieltag</span><a class="nr-cal${vsl ? " vsl" : ""}" href="${spieltagUrl(tm, vsl ? null : d)}" target="_blank" rel="noopener" title="${vsl ? "voraussichtlich " : ""}${n}. Spieltag – auf fussball.de öffnen"><i>Spieltag</i><b>${n}</b></a></span>`; })() : ""}
-      <h2>${vsl ? "Noch nicht angesetzt" : `${fmtDay(d)}${SPIELTAGE[d] ? `, <span class="treff">${ICON_TREFFEN}&nbsp;${SPIELTAGE[d].treffen}&nbsp;Uhr</span>${tm !== "mix" ? `<a class="cal-ico" href="#" data-cal="${tm}|${d}" aria-label="In Kalender übernehmen" title="In Kalender übernehmen">${ICON_CAL}</a>` : ""}` : ""}`}</h2>
-      ${SPIELTAGE[d] ? `<div class="venue">${ICON_BALL} ${TURNIERBEGINN[d] || arr[0].t} – ${SPIELTAGE[d].ende}<span class="v-gap"></span>${ICON_PIN} <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SPIELTAGE[d].adresse)}&travelmode=driving" target="_blank" rel="noopener">${esc(SPIELTAGE[d].ort)} (${SPIELTAGE[d].fahrt} min)</a></div>` : ""}
+      <h2>${vsl ? "Noch nicht angesetzt" : `${fmtDay(d)}${SPIELTAGE[d]?.treffen ? `, <span class="treff">${ICON_TREFFEN}&nbsp;${SPIELTAGE[d].treffen}&nbsp;Uhr</span>${tm !== "mix" ? `<a class="cal-ico" href="#" data-cal="${tm}|${d}" aria-label="In Kalender übernehmen" title="In Kalender übernehmen">${ICON_CAL}</a>` : ""}` : ""}`}</h2>
+      ${SPIELTAGE[d] ? `<div class="venue">${ICON_BALL} ${TURNIERBEGINN[d] || arr[0].t}${SPIELTAGE[d].ende ? ` – ${SPIELTAGE[d].ende}` : ""}<span class="v-gap"></span>${ICON_PIN} <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SPIELTAGE[d].adresse)}&travelmode=driving" target="_blank" rel="noopener">${esc(SPIELTAGE[d].ort || SPIELTAGE[d].halle)}${SPIELTAGE[d].fahrt ? ` (${SPIELTAGE[d].fahrt} min)` : ""}</a></div>` : ""}
      </div>
      <div class="sp-body">
       ${arr.map(m => {
@@ -1076,7 +1082,7 @@ function renderMatches(){
           <button class="score ${s ? o : "empty"}" data-nr="${m.nr}" ${canEdit() && !m.fd ? "" : "disabled"}>${(() => { const [h, a] = s ? s.split(":") : ["–", "–"]; return `<span class="s-h">${esc(h)}</span><span class="s-c">:</span><span class="s-a">${esc(a)}</span>`; })()}</button>
         </div>`;
       }).join("")}
-      ${!vsl && tm !== "mix" && SPIELTAGE[d] ? `<div class="cal-row"><a class="cal-btn" href="${SHARE_URL}cal/${tm === "n4" ? "blau" : "weiss"}-${d}.ics" target="_blank" rel="noopener">${ICON_CAL} In Kalender übernehmen</a></div>` : ""}
+      ${!vsl && tm !== "mix" && SPIELTAGE[d]?.treffen ? `<div class="cal-row"><a class="cal-btn" href="${SHARE_URL}cal/${tm === "n4" ? "blau" : "weiss"}-${d}.ics" target="_blank" rel="noopener">${ICON_CAL} In Kalender übernehmen</a></div>` : ""}
      </div>
     </div>`;
   }).join("");
@@ -1172,7 +1178,7 @@ function renderMatches(){
 /* Kalender-Links (Google / Outlook) je Spieltag */
 function calEvent(d, arr){
   const team = arr[0].teams[0];
-  const st = SPIELTAGE[d];
+  const st = SPIELTAGE[d]?.treffen ? SPIELTAGE[d] : null;
   const sorted = [...arr].sort((a,b) => a.t.localeCompare(b.t));
   const addMin = (hhmm, min) => { const [h,m] = hhmm.split(":").map(Number); const x = h*60+m+min; return String(Math.floor(x/60)).padStart(2,"0") + ":" + String(x%60).padStart(2,"0"); };
   const start = st ? st.treffen : sorted[0].t;
@@ -1815,7 +1821,7 @@ adminHash();
     const seasonOver = () => { if(!days.length) return true;
       const e = new Date(days[days.length - 1] + "T23:59:59"); e.setDate(e.getDate() + 1); return new Date() > e; };
     const resultsPending = () => days.some(d => {
-      if(new Date() < new Date(d + "T" + SPIELTAGE[d].treffen + ":00")) return false;   // Spieltag noch nicht begonnen
+      if(new Date() < new Date(d + "T" + (SPIELTAGE[d].treffen || "00:00") + ":00")) return false;   // Spieltag noch nicht begonnen
       const teams = [...new Set(MATCHES.filter(m => m.d === d).flatMap(m => m.teams))];
       return TABLES.some(t => t.teams.some(x => teams.includes(x)) && (iso(t.stand) < d || (t.total && t.played < t.total)));  // … oder Spieltag noch unvollständig  // Tabelle noch nicht auf dem Stand dieses Spieltags
     }) || (TABLES.some(t => t.total && t.played < t.total) && days.some(d => {             // Live-Tabelle am Spieltags-Wochenende

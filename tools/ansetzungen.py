@@ -73,17 +73,19 @@ def venue(m):
     return dict(halle=", ".join(parts[:-2]), adresse=", ".join(parts[-2:]))
 
 
+esc = lambda x: x.replace("\\", "").replace('"', "'")
+
+
 def add_spieltag(out, d, v):
     """Neuen Turniertag in SPIELTAGE einsortieren – nur Halle/Adresse (fussball.de), Treffzeit/Ende/Ort/Fahrt offen."""
     m = re.search(r"const SPIELTAGE = \{\n(.*?)\n\};", out, re.S)
     lines = [l.rstrip(",") for l in m.group(1).split("\n") if l.strip()]
-    esc = lambda x: x.replace("\\", "").replace('"', "'")
     lines.append(f'  "{d}": {{ treffen:null, ende:null, ort:null, fahrt:null, halle:"{esc(v["halle"])}", adresse:"{esc(v["adresse"])}", quelle:"fd" }}')
     lines.sort(key=lambda l: l.strip()[:12])
     return out[:m.start(1)] + ",\n".join(lines) + out[m.end(1):]
 
 
-norm = lambda s: re.sub(r"[^a-z0-9]", "", (s or "").lower().replace("ß", "ss").replace("str.", "strasse").replace("straße", "strasse"))
+norm = lambda s: re.sub(r"[^a-z0-9]", "", re.sub(r"\s*/?\s*\(?eingang[^,)]*\)?", "", (s or "").lower()).replace("ß", "ss").replace("str.", "strasse").replace("straße", "strasse"))
 fmt = lambda d: dt.date.fromisoformat(d).strftime("%d.%m.")
 
 
@@ -132,12 +134,24 @@ def main():
                 else:
                     todo.append(f"{t['name']}, {fmt(d)}: neuer Turniertag – Treffzeit, Ende und Halle bitte aus SpielerPlus nachtragen")
             elif v and v["adresse"] and norm(v["adresse"]) != norm(sp.group(2)):
-                if 'quelle:"fd"' in sp.group(0):   # noch nicht mit SpielerPlus abgeglichen → fussball.de-Stand übernehmen
-                    out = out.replace(sp.group(0), sp.group(0).replace(f'halle:"{sp.group(1)}", adresse:"{sp.group(2)}"',
-                                                                       f'halle:"{v["halle"]}", adresse:"{v["adresse"]}"'))
+                line = sp.group(0)
+                if 'quelle:"fd"' in line:   # noch nicht mit SpielerPlus abgeglichen → fussball.de-Stand übernehmen
+                    out = out.replace(line, line.replace(f'halle:"{sp.group(1)}", adresse:"{sp.group(2)}"',
+                                                         f'halle:"{v["halle"]}", adresse:"{v["adresse"]}"'))
                     applied.append(f"{t['name']}, {fmt(d)}: Halle laut fussball.de geändert auf {v['halle']}, {v['adresse']}")
                 else:
-                    todo.append(f"{t['name']}, {fmt(d)}: Halle laut fussball.de „{v['halle']}, {v['adresse']}“ – auf der Seite (SpielerPlus) steht „{sp.group(1)}, {sp.group(2)}“")
+                    ok = re.search(r'fd_ok:"([^"]*)"', line)
+                    if ok and norm(ok.group(1)) == norm(v["adresse"]): continue   # Abweichung schon so entschieden
+                    # SpielerPlus hat Vorrang: nichts überschreiben, nur fussball.de-Halle dazuschreiben (⚠ auf der Seite)
+                    base = re.sub(r', fd_halle:"[^"]*", fd_adresse:"[^"]*"', "", line)
+                    k = base.rindex(" }")
+                    nl = base[:k] + f', fd_halle:"{esc(v["halle"])}", fd_adresse:"{esc(v["adresse"])}"' + base[k:]
+                    if nl != line:
+                        out = out.replace(line, nl)
+                        todo.append(f"{t['name']}, {fmt(d)}: Halle laut fussball.de „{v['halle']}, {v['adresse']}“ – auf der Seite (SpielerPlus) steht „{sp.group(1)}, {sp.group(2)}“"
+                                    " – auf der Seite mit ⚠ markiert, dort bitte auswählen")
+            elif sp and 'fd_halle:' in sp.group(0) and v and v["adresse"]:   # Abweichung erledigt → Markierung entfernen
+                out = out.replace(sp.group(0), re.sub(r', fd_halle:"[^"]*", fd_adresse:"[^"]*"', "", sp.group(0)))
     neu = [x for x in todo if x not in state["gemeldet"]]
     now = dt.datetime.now(ZoneInfo("Europe/Berlin"))
     if out != src:

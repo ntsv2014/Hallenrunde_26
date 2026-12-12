@@ -533,6 +533,14 @@
   .cal-pop .cal-acts a.primary{background:var(--logo-blue);color:#fff}
   .cal-pop .cal-acts button{border-color:var(--line);color:var(--ink)}
   :where(html.dark) .cal-pop .cal-acts a:not(.primary){color:#5fb2ea;border-color:#5fb2ea}
+  .v-warn{display:inline-block;margin-left:6px;vertical-align:-0.2em;position:relative}
+  .v-warn::after{content:"";position:absolute;inset:-8px}
+  .ico-warn{width:1.15em;height:1.15em;display:inline-block}
+  .venue-pop h3 .ico-warn{vertical-align:-0.15em;margin-right:4px}
+  .cal-pop .cal-acts button.vp-opt{border-color:var(--logo-blue);color:var(--ink);text-align:left;font-weight:600;line-height:1.35}
+  .cal-pop .cal-acts button.vp-opt small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--logo-blue);margin-bottom:2px}
+  .cal-pop .cal-acts button.vp-opt span{font-weight:400;color:var(--muted);font-size:14px}
+  .cal-pop .cal-acts a.vp-map{border:none;padding:0 0 6px;margin-top:-4px;font-size:13px;font-weight:500;text-align:right}
   /* Handy: Tabellenschrift so groß wie in den Spieltagskarten */
   @media (max-width: 600px){
     .tcard table{font-size:15px !important}
@@ -785,7 +793,9 @@ function terminCard(t){
 /* Halle, Treffpunkt-Zeit und Ende je Spieltag (Quelle: SpielerPlus).
    ort = Stadtteil, fahrt = ca. Minuten mit dem Auto ab NTSV-Platz Bondenwald.
    quelle:"fd" = Halle vorläufig von fussball.de (tools/ansetzungen.py), Treffzeit/Ende noch offen (null);
-   beim Abgleich mit SpielerPlus ergänzen und quelle:"fd" entfernen – SpielerPlus hat Vorrang */
+   beim Abgleich mit SpielerPlus ergänzen und quelle:"fd" entfernen – SpielerPlus hat Vorrang.
+   fd_halle/fd_adresse = abweichende Halle laut fussball.de (Admin sieht ⚠ und wählt aus);
+   fd_ok = fussball.de-Adresse, die bewusst verworfen wurde (wird nicht erneut markiert) */
 const SPIELTAGE = {
   "2026-11-14": { treffen:"14:45", ende:"17:30", ort:"Osdorf",        fahrt:25, halle:"Sporthalle Lise-Meitner-Gymnasium (Eingang Harderweg)", adresse:"Knabeweg 3, 22549 Hamburg" },
   "2026-11-15": { treffen:"08:15", ende:"11:00", ort:"Eimsbüttel",   fahrt:15, halle:"Sporthalle Rellinger Straße (Eingang Kieler Str. 128)", adresse:"Rellinger Str. 13-15, 20257 Hamburg" },
@@ -856,10 +866,37 @@ function openTerminPop(d){
   document.body.appendChild(bg);
 }
 document.addEventListener("click", e => {
+  const w = e.target.closest(".v-warn");
+  if(w){ e.preventDefault(); e.stopPropagation(); openVenuePop(w.dataset.warn); return; }
   const a = e.target.closest(".cal-ico"); if(!a) return;
   e.preventDefault(); e.stopPropagation();
   const [team, d] = a.dataset.cal.split("|"); openCalPop(team, d);
 }, true);
+/* Warndreieck: Halle laut fussball.de weicht von SpielerPlus ab */
+const ICON_WARN = '<svg class="ico-warn" role="img" aria-label="Abweichung" viewBox="0 0 24 24"><title>Abweichung</title><path d="M12 2.8 22.4 20.6H1.6Z" fill="#f5b400" stroke="#1d1d1b" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 9v5.6" stroke="#1d1d1b" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.3" fill="#1d1d1b"/></svg>';
+/* Popup bei abweichender Halle: beide Orte zeigen, Admin legt fest */
+function openVenuePop(d){
+  const sp = SPIELTAGE[d]; if(!sp || !sp.fd_adresse) return;
+  const map = a => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`;
+  const bg = document.createElement("div");
+  bg.className = "cal-pop-bg";
+  bg.innerHTML = `<div class="cal-pop venue-pop" role="dialog" aria-label="Halle festlegen">
+    <h3>${ICON_WARN} Halle weicht ab – ${d.split("-").reverse().join(".")}</h3>
+    <p>Bitte festlegen, welche Halle auf der Seite und im Kalender stehen soll.</p>
+    <div class="cal-acts">
+      <button type="button" class="vp-opt" data-pick="sp"><small>SpielerPlus (aktuell)</small>${esc(sp.halle)}<br><span>${esc(sp.adresse)}</span></button>
+      <a class="vp-map" href="${map(sp.adresse)}" target="_blank" rel="noopener">auf Karte zeigen</a>
+      <button type="button" class="vp-opt" data-pick="fd"><small>fussball.de</small>${esc(sp.fd_halle)}<br><span>${esc(sp.fd_adresse)}</span></button>
+      <a class="vp-map" href="${map(sp.fd_adresse)}" target="_blank" rel="noopener">auf Karte zeigen</a>
+      <button type="button">Abbrechen</button>
+    </div></div>`;
+  bg.addEventListener("click", e => {
+    const b = e.target.closest("button[data-pick]");
+    if(b){ saveVenue(d, b.dataset.pick); bg.remove(); return; }
+    if(e.target === bg || e.target.closest("button")) setTimeout(() => bg.remove(), 50);
+  });
+  document.body.appendChild(bg);
+}
 const ICON_PIN = '<svg class="ico-pin" role="img" aria-label="Ort" viewBox="0 0 12 18"><title>Ort</title><line x1="6" y1="8.9" x2="6" y2="17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="6" cy="5" r="3.9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const TEAM_ICON = { n4:"🔵", n5:"⚪" };
 const TEAM_WORD = { n4:"BLAU", n5:"WEISS" };
@@ -1069,7 +1106,7 @@ function renderMatches(){
       ${tm !== "mix" ? (() => {
         return `<span class="sp-nr"><span class="nr-t">${vsl ? "vsl. " : ""}${n}. Spieltag</span><a class="nr-cal${vsl ? " vsl" : ""}" href="${spieltagUrl(tm, vsl ? null : d)}" target="_blank" rel="noopener" title="${vsl ? "voraussichtlich " : ""}${n}. Spieltag – auf fussball.de öffnen"><i>Spieltag</i><b>${n}</b></a></span>`; })() : ""}
       <h2>${vsl ? "Noch nicht angesetzt" : `${fmtDay(d)}${SPIELTAGE[d]?.treffen ? `, <span class="treff">${ICON_TREFFEN}&nbsp;${SPIELTAGE[d].treffen}&nbsp;Uhr</span>${tm !== "mix" ? `<a class="cal-ico" href="#" data-cal="${tm}|${d}" aria-label="In Kalender übernehmen" title="In Kalender übernehmen">${ICON_CAL}</a>` : ""}` : ""}`}</h2>
-      ${SPIELTAGE[d] ? `<div class="venue">${ICON_BALL} ${TURNIERBEGINN[d] || arr[0].t}${SPIELTAGE[d].ende ? ` – ${SPIELTAGE[d].ende}` : ""}<span class="v-gap"></span>${ICON_PIN} <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SPIELTAGE[d].adresse)}&travelmode=driving" target="_blank" rel="noopener">${esc(SPIELTAGE[d].ort || SPIELTAGE[d].halle)}${SPIELTAGE[d].fahrt ? ` (${SPIELTAGE[d].fahrt} min)` : ""}</a></div>` : ""}
+      ${SPIELTAGE[d] ? `<div class="venue">${ICON_BALL} ${TURNIERBEGINN[d] || arr[0].t}${SPIELTAGE[d].ende ? ` – ${SPIELTAGE[d].ende}` : ""}<span class="v-gap"></span>${ICON_PIN} <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(SPIELTAGE[d].adresse)}&travelmode=driving" target="_blank" rel="noopener">${esc(SPIELTAGE[d].ort || SPIELTAGE[d].halle)}${SPIELTAGE[d].fahrt ? ` (${SPIELTAGE[d].fahrt} min)` : ""}</a>${SPIELTAGE[d].fd_adresse && isAdmin() ? `<a class="v-warn" href="#" data-warn="${d}" title="Halle weicht von fussball.de ab – auswählen" aria-label="Halle weicht von fussball.de ab – auswählen">${ICON_WARN}</a>` : ""}</div>` : ""}
      </div>
      <div class="sp-body">
       ${arr.map(m => {
@@ -1412,6 +1449,49 @@ async function saveScore(nr, score){
     throw new Error("Seite wurde gerade anderweitig geändert – bitte erneut versuchen");
   }catch(err){
     m.score = prev; renderAll();
+    toast("Nicht gespeichert: " + err.message, 6000);
+  }
+}
+/* Abweichende Halle festlegen: "sp" = SpielerPlus behalten (fussball.de-Adresse als fd_ok merken),
+   "fd" = fussball.de übernehmen (Ort/Fahrzeit dann offen). Kalenderdateien erneuert der nächste Workflow-Lauf. */
+async function saveVenue(d, pick){
+  const sp = SPIELTAGE[d]; if(!sp || !sp.fd_adresse || !isAdmin()) return;
+  const fdH = sp.fd_halle, fdA = sp.fd_adresse;
+  const q = x => String(x).replace(/["\\]/g, "");
+  const fix = line => {
+    let l = line.replace(/, fd_halle:"[^"]*", fd_adresse:"[^"]*"/, "").replace(/, fd_ok:"[^"]*"/, "");
+    if(pick === "fd") l = l.replace(/ort:(?:"[^"]*"|null),(\s*)fahrt:(?:\d+|null), halle:"[^"]*", adresse:"[^"]*"/,
+      `ort:null,$1fahrt:null, halle:"${q(fdH)}", adresse:"${q(fdA)}"`);
+    else l = l.replace(/ \}(,?)$/, `, fd_ok:"${q(fdA)}" }$1`);
+    return l;
+  };
+  const prev = { ...sp };
+  if(pick === "fd") Object.assign(sp, { ort:null, fahrt:null, halle:sp.fd_halle, adresse:sp.fd_adresse });
+  delete sp.fd_halle; delete sp.fd_adresse; renderAll();
+  toast("Speichere …", 20000);
+  const hdr = { "Authorization": "Bearer " + adminToken(), "Accept": "application/vnd.github+json" };
+  try{
+    for(let attempt = 0; attempt < 3; attempt++){
+      const g = await fetch(REPO_API + "?ref=main&t=" + Date.now(), { headers: hdr, cache: "no-store" });
+      if(g.status === 401 || g.status === 403) throw new Error("Schlüssel ungültig oder ohne Schreibrecht");
+      if(!g.ok) throw new Error("GitHub antwortet nicht (" + g.status + ")");
+      const f = await g.json();
+      const src = b64dec(f.content);
+      const re = new RegExp('^  "' + d + '": \\{[^\\n]*$', "m");
+      const m = src.match(re); if(!m) throw new Error("Spieltag nicht gefunden");
+      const out = src.replace(m[0], fix(m[0]));
+      if(out === src){ toast("Unverändert"); return; }
+      const p = await fetch(REPO_API, { method: "PUT", headers: { ...hdr, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: `Halle ${d}: ${pick === "fd" ? "fussball.de übernommen" : "SpielerPlus bestätigt"} (Eingabe Trainerteam)`,
+          content: b64enc(out), sha: f.sha, branch: "main" }) });
+      if(p.status === 409 || p.status === 422) continue;
+      if(!p.ok) throw new Error("Speichern fehlgeschlagen (" + p.status + ")");
+      toast("Gespeichert ✓ – für alle in ca. 1–2 min sichtbar");
+      return;
+    }
+    throw new Error("Seite wurde gerade anderweitig geändert – bitte erneut versuchen");
+  }catch(err){
+    Object.keys(sp).forEach(k => delete sp[k]); Object.assign(sp, prev); renderAll();
     toast("Nicht gespeichert: " + err.message, 6000);
   }
 }
